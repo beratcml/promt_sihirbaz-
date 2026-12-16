@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prompt Sihirbazı</title>
+<style>
+  :root {
+    --bg: #f5f4ff;
+    --card: #ffffff;
+    --ink: #1c1838;
+    --muted: #6d6a8a;
+    --brand: #6c4cf5;
+    --brand2: #b44cf5;
+    --soft: #efebff;
+    --line: #e3dffa;
+    --ok: #17a367;
+    --warn: #e5a50a;
+    --bad: #e5484d;
+    --shadow: 0 8px 30px rgba(108, 76, 245, .10);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12101f;
+      --card: #1c1930;
+      --ink: #f1efff;
+      --muted: #a29fc4;
+      --soft: #2a2548;
+      --line: #342f58;
+      --shadow: 0 8px 30px rgba(0, 0, 0, .35);
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.55;
+  }
+  .hero {
+    background: linear-gradient(135deg, var(--brand), var(--brand2));
+    color: #fff;
+    text-align: center;
+    padding: 44px 20px 70px;
+  }
+  .hero h1 { margin: 0 0 8px; font-size: clamp(1.7rem, 6vw, 2.4rem); letter-spacing: -.5px; }
+  .hero p { margin: 0 auto; max-width: 460px; opacity: .92; }
+  .wrap { max-width: 680px; margin: -44px auto 0; padding: 0 16px 80px; }
+
+  .tabs {
+    display: flex; gap: 6px; background: var(--card);
+    padding: 6px; border-radius: 14px; box-shadow: var(--shadow);
+    margin-bottom: 16px; border: 1px solid var(--line);
+  }
+  .tab {
+    flex: 1; border: 0; background: transparent; color: var(--muted);
+    padding: 11px 6px; border-radius: 10px; font: inherit; font-weight: 600; cursor: pointer;
+  }
+  .tab.active { background: linear-gradient(135deg, var(--brand), var(--brand2)); color: #fff; }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 18px; padding: 20px; margin-bottom: 16px; box-shadow: var(--shadow);
+  }
+  .step { display: flex; align-items: center; gap: 10px; font-weight: 700; margin: 0 0 14px; }
+  .num {
+    width: 26px; height: 26px; border-radius: 50%; background: var(--soft); color: var(--brand);
+    display: inline-flex; align-items: center; justify-content: center; font-size: .85rem;
+  }
+
+  .cats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  @media (max-width: 440px) { .cats { grid-template-columns: repeat(2, 1fr); } }
+  .cat {
+    border: 1.5px solid var(--line); background: var(--card); color: var(--ink);
+    border-radius: 14px; padding: 14px 8px; cursor: pointer; font: inherit;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    transition: transform .12s, border-color .12s, background .12s;
+  }
+  .cat:hover { transform: translateY(-2px); border-color: var(--brand); }
+  .cat .em { font-size: 1.7rem; }
+  .cat .nm { font-size: .88rem; font-weight: 600; text-align: center; }
+  .cat.active { border-color: var(--brand); background: var(--soft); }
+
+  label { display: block; font-weight: 600; margin: 16px 0 6px; font-size: .94rem; }
+  label small { font-weight: 400; color: var(--muted); }
+  input, textarea, select {
+    width: 100%; padding: 12px 13px; border: 1.5px solid var(--line); border-radius: 12px;
+    font: inherit; background: var(--card); color: var(--ink);
+  }
+  textarea { min-height: 88px; resize: vertical; }
+  input:focus, textarea:focus, select:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px rgba(108,76,245,.18); }
+
+  .rowhead { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .linkbtn { background: none; border: 0; color: var(--brand); font: inherit; font-weight: 600; font-size: .85rem; cursor: pointer; padding: 0; }
+
+  .boost { margin-top: 20px; background: var(--soft); border-radius: 14px; padding: 14px; }
+  .boost-title { font-weight: 700; margin: 0 0 4px; }
+  .boost-sub { color: var(--muted); font-size: .84rem; margin: 0 0 10px; }
+  .boost-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .bchip {
+    border: 1.5px solid var(--line); background: var(--card); color: var(--ink);
+    padding: 8px 12px; border-radius: 99px; font: inherit; font-size: .85rem; cursor: pointer;
+  }
+  .bchip.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .tips { margin-top: 12px; font-size: .85rem; color: var(--ink); }
+  .tips div { padding: 6px 0 0; }
+  .meter { margin-top: 18px; }
+  .meter-top { display: flex; justify-content: space-between; font-size: .85rem; color: var(--muted); margin-bottom: 6px; }
+  .bar { height: 8px; background: var(--soft); border-radius: 99px; overflow: hidden; }
+  .fill { height: 100%; width: 0; border-radius: 99px; background: var(--bad); transition: width .25s, background .25s; }
+
+  .btn {
+    display: block; width: 100%; margin-top: 14px; padding: 14px; border: 0; border-radius: 14px;
+    background: linear-gradient(135deg, var(--brand), var(--brand2)); color: #fff;
+    font: inherit; font-size: 1.05rem; font-weight: 700; cursor: pointer;
+    transition: transform .1s, opacity .1s;
+  }
+  .btn:active { transform: scale(.98); }
+  .btn.ghost { background: var(--soft); color: var(--brand); }
+  .btn.ok { background: var(--ok); }
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .btn-row .btn { margin-top: 10px; font-size: .95rem; padding: 12px; }
+
+  #output {
+    white-space: pre-wrap; background: var(--bg); border: 1.5px dashed var(--brand);
+    border-radius: 14px; padding: 16px; font-size: .94rem;
+  }
+  .hint { color: var(--muted); font-size: .84rem; margin: 12px 0 0; }
+  .hidden { display: none !important; }
+
+  .filters { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px; }
+  .filters .pill {
+    flex: 0 0 auto; border: 1.5px solid var(--line); background: var(--card); color: var(--ink);
+    padding: 8px 14px; border-radius: 99px; font: inherit; font-size: .88rem; cursor: pointer;
+  }
+  .filters .pill.active { background: var(--brand); border-color: var(--brand); color: #fff; }
+
+  .item { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 12px; box-shadow: var(--shadow); }
+  .item h3 { margin: 0 0 4px; font-size: 1.02rem; }
+  .tag { display: inline-block; background: var(--soft); color: var(--brand); font-size: .75rem; font-weight: 700; padding: 3px 9px; border-radius: 99px; margin-bottom: 8px; }
+  .item p { margin: 0 0 12px; color: var(--muted); font-size: .9rem; white-space: pre-wrap; }
+  .item-actions { display: flex; gap: 8px; }
+  .item-actions button {
+    border: 1.5px solid var(--line); background: var(--card); color: var(--ink);
+    padding: 8px 12px; border-radius: 10px; font: inherit; font-size: .86rem; cursor: pointer;
+  }
+  .item-actions .copy { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 600; }
+  .item-actions .fav.on { border-color: var(--warn); color: var(--warn); }
+  .empty { text-align: center; color: var(--muted); padding: 30px 10px; }
+  .note { background: var(--soft); border-radius: 12px; padding: 10px 14px; font-size: .84rem; color: var(--muted); margin-bottom: 14px; }
+  .toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(80px);
+    background: #1c1838; color: #fff; padding: 11px 18px; border-radius: 99px; font-size: .9rem;
+    transition: transform .25s; z-index: 10;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>✨ Prompt Sihirbazı</h1>
+  <p>Ne yapmak istediğini söyle. Yapay zekaya yazacağın hazır, düzgün promptu saniyeler içinde al.</p>
+</div>
+
+<div class="wrap">
+  <div class="tabs">
+    <button class="tab active" data-tab="wizard">🪄 Sihirbaz</button>
+    <button class="tab" data-tab="gallery">🌍 Galeri</button>
+    <button class="tab" data-tab="mine">⭐ Benim</button>
+  </div>
+
+  <!-- SİHİRBAZ -->
+  <section id="tab-wizard">
+    <div class="card">
+      <p class="step"><span class="num">1</span> Ne için lazım?</p>
+      <div class="cats" id="cats"></div>
+    </div>
+
+    <div class="card hidden" id="formCard">
+      <p class="step"><span class="num">2</span> Birkaç soru</p>
+
+      <div class="rowhead">
+        <label for="goal" style="margin:0">Tam olarak ne yapmak istiyorsun?</label>
+        <button class="linkbtn" id="exampleBtn" type="button">💡 Örnek doldur</button>
+      </div>
+      <textarea id="goal" style="margin-top:6px"></textarea>
+
+      <label for="special" id="specialLabel"></label>
+      <select id="special"></select>
+
+      <label for="audience">Kimin için? <small>(isteğe bağlı)</small></label>
+      <input id="audience" placeholder="Örn: 20-35 yaş arası kadınlar">
+
+      <label for="tone">Ton nasıl olsun?</label>
+      <select id="tone">
+        <option>Samimi</option>
+        <option>Profesyonel</option>
+        <option>Eğlenceli</option>
+        <option>Resmi</option>
+        <option>İkna edici</option>
+        <option>Sade ve anlaşılır</option>
+      </select>
+
+      <label for="format">Çıktı nasıl olsun?</label>
+      <select id="format"></select>
+
+      <label for="extra">Eklemek istediğin bir şey var mı? <small>(isteğe bağlı)</small></label>
+      <textarea id="extra" placeholder="Örn: Emoji kullanma, en fazla 100 kelime olsun..."></textarea>
+
+      <div class="boost">
+        <p class="boost-title">🚀 Promptu güçlendir</p>
+        <p class="boost-sub">İstediklerine dokun, prompta eklensin.</p>
+        <div class="boost-chips" id="boostChips"></div>
+        <div class="tips" id="tips"></div>
+      </div>
+
+      <div class="meter">
+        <div class="meter-top"><span>Prompt gücü</span><span id="meterText">Başla</span></div>
+        <div class="bar"><div class="fill" id="fill"></div></div>
+      </div>
+
+      <button class="btn" id="makeBtn">Promptumu Oluştur</button>
+    </div>
+
+    <div class="card hidden" id="result">
+      <p class="step"><span class="num">3</span> Hazır promptun</p>
+      <div id="output"></div>
+      <button class="btn ok" id="copyBtn">📋 Kopyala</button>
+      <div class="btn-row">
+        <button class="btn ghost" id="chatgptBtn">ChatGPT'de aç</button>
+        <button class="btn ghost" id="claudeBtn">Claude'da aç</button>
+      </div>
+      <button class="btn ghost" id="saveBtn">⭐ Kaydet</button>
+      <p class="hint">Açılmazsa kopyala ve istediğin yapay zekaya yapıştır.</p>
+    </div>
+  </section>
+
+  <!-- GALERİ -->
+  <section id="tab-gallery" class="hidden">
+    <div class="note">Bunlar örnek promptlar. Topluluk paylaşımı yakında açılacak.</div>
+    <div class="filters" id="galFilters"></div>
+    <div id="galList"></div>
+  </section>
+
+  <!-- BENİM -->
+  <section id="tab-mine" class="hidden">
+    <div class="note">Kaydettiğin promptlar bu cihazda saklanır.</div>
+    <div id="mineList"></div>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const categories = {
+  "Sosyal medya": {
+    em: "📱",
+    role: "deneyimli bir sosyal medya içerik yazarı",
+    example: "Yeni açtığım kahve dükkanı için açılış duyurusu yazmak istiyorum. Dükkan Kadıköy'de, ev yapımı tatlılar da var.",
+    specialLabel: "Hangi platform?",
+    special: ["Instagram", "TikTok", "X (Twitter)", "LinkedIn", "Facebook"],
+    specialFmt: v => `Platform: ${v}. İçeriği bu platformun dilinden ve formatından çıkmadan yaz.`,
+    formats: ["Hazır gönderi metni", "3 farklı alternatif", "Hashtag listesiyle birlikte", "Kısa video senaryosu"]
+  },
+  "Ödev / Ders": {
+    em: "📚",
+    role: "sabırlı ve anlaşılır anlatan bir öğretmen",
+    example: "Fotosentezin nasıl çalıştığını öğrenmek istiyorum, sınavda çıkabilecek kısımlara odaklan.",
+    specialLabel: "Seviye nedir?",
+    special: ["İlkokul", "Ortaokul", "Lise", "Üniversite", "Yetişkin / meraktan"],
+    specialFmt: v => `Anlatım seviyesi: ${v}. Bu seviyenin anlayacağı kelimeleri kullan.`,
+    formats: ["Adım adım açıklama", "Madde madde özet", "Günlük hayattan örneklerle anlatım", "Konuyu test eden 5 soru"]
+  },
+  "İş yazışmaları": {
+    em: "💼",
+    role: "iş hayatında deneyimli bir iletişim uzmanı",
+    example: "Müşteriye geciken siparişi için özür e-postası yazmak istiyorum, telafi olarak %10 indirim verebilirim.",
+    specialLabel: "Kime yazıyorsun?",
+    special: ["Müşteri", "Patron / yönetici", "İş arkadaşı", "Yeni tanıştığım biri", "Resmi kurum"],
+    specialFmt: v => `Alıcı: ${v}. Hitap ve üslubu buna göre ayarla.`,
+    formats: ["E-posta (konu başlığıyla)", "Kısa mesaj", "Resmi dilekçe", "Toplantı notu özeti"]
+  },
+  "Görsel üretimi": {
+    em: "🎨",
+    role: "yapay zeka görsel araçları için uzman bir prompt yazarı",
+    example: "Karlı bir dağ evi, pencereden sıcak ışık sızıyor, akşam saati.",
+    specialLabel: "Görsel stili",
+    special: ["Gerçekçi fotoğraf", "İllüstrasyon", "3D render", "Yağlı boya", "Çizgi film", "Minimalist"],
+    specialFmt: v => `Görsel stili: ${v}. Işık, kompozisyon, kamera açısı ve renk paletini detaylı belirt.`,
+    formats: ["Tek detaylı görsel promptu", "3 farklı varyasyon", "İngilizce ve Türkçe birlikte", "Yatay (16:9) kompozisyon"]
+  },
+  "Kod": {
+    em: "💻",
+    role: "senior seviyede bir yazılım geliştirici",
+    example: "HTML ve JavaScript ile basit bir yapılacaklar listesi yapmak istiyorum, görevler tarayıcıda kalsın.",
+    specialLabel: "Dil / teknoloji",
+    special: ["HTML / CSS / JavaScript", "Python", "React", "Java", "C#", "SQL", "Henüz bilmiyorum"],
+    specialFmt: v => `Teknoloji: ${v}. Kodu çalışır halde, yorum satırlarıyla ver.`,
+    formats: ["Açıklamalı kod", "Sadece kod", "Adım adım öğretici anlatım", "Hata ayıklama yardımı"]
+  },
+  "Günlük hayat": {
+    em: "🏠",
+    role: "pratik ve yardımsever bir danışman",
+    example: "Haftalık ucuz ve sağlıklı yemek planı hazırlamak istiyorum, iki kişiyiz.",
+    specialLabel: "Önceliğin ne?",
+    special: ["Ucuz olsun", "Hızlı olsun", "Sağlıklı olsun", "Kolay olsun", "Hepsi biraz"],
+    specialFmt: v => `Önceliğim: ${v}. Önerileri buna göre sırala.`,
+    formats: ["Adım adım plan", "Madde madde liste", "Kısa ve net öneriler", "Tablo şeklinde"]
+  },
+  "İş fikri": {
+    em: "🚀",
+    role: "girişimcilerle çalışmış tecrübeli bir iş danışmanı",
+    example: "Evde el yapımı sabun satmayı düşünüyorum, sıfırdan nasıl başlayabilirim?",
+    specialLabel: "Başlangıç bütçesi",
+    special: ["Neredeyse sıfır", "Çok düşük", "Orta", "Fark etmez"],
+    specialFmt: v => `Bütçe durumu: ${v}. Önerileri bu bütçeye göre gerçekçi tut.`,
+    formats: ["Adım adım yol haritası", "Artı ve eksiler tablosu", "İlk 30 gün planı", "Riskler ve çözümleri"]
+  }
+};
+
+const gallery = [
+  { cat: "Sosyal medya", title: "Instagram ürün tanıtımı", text: "Sen deneyimli bir sosyal medya içerik yazarısın. Aşağıdaki ürün için Instagram'da dikkat çeken, samimi bir tanıtım metni yaz.\n\nÜRÜN: [ürün adı ve 2 özelliği]\nHEDEF KİTLE: [kim için]\nKURALLAR: İlk cümle merak uyandırsın, 3 emoji kullan, sonunda 5 hashtag ekle." },
+  { cat: "Sosyal medya", title: "Haftalık içerik takvimi", text: "Sen bir sosyal medya yöneticisisin. [işletme türü] için 7 günlük içerik takvimi hazırla. Her gün için: gönderi fikri, kısa açıklama ve en iyi paylaşım saati yaz. Tablo olarak ver." },
+  { cat: "Ödev / Ders", title: "Konuyu 5 yaşındaymış gibi anlat", text: "Aşağıdaki konuyu hiç bilmeyen birine, günlük hayattan örneklerle ve karmaşık kelime kullanmadan anlat. Sonunda anlayıp anlamadığımı test etmek için 3 kısa soru sor.\n\nKONU: [konu]" },
+  { cat: "Ödev / Ders", title: "Sınav öncesi özet", text: "Sen sabırlı bir öğretmensin. [ders - konu] konusunu sınavda çıkabilecek en önemli 10 maddede özetle. Her maddeye bir de örnek ekle." },
+  { cat: "İş yazışmaları", title: "Kibar ama net e-posta", text: "Aşağıdaki durumu karşı tarafı kırmadan ama net bir dille anlatan kısa bir e-posta yaz. Konu başlığı da ekle.\n\nDURUM: [ne olduğunu yaz]\nALICI: [kim]\nİSTEDİĞİM SONUÇ: [ne olmasını istiyorsun]" },
+  { cat: "İş yazışmaları", title: "İş görüşmesi hazırlığı", text: "Sen bir İK uzmanısın. [pozisyon] görüşmesi için en sık sorulan 8 soruyu sor, her birinin ardından cevabımı bekle ve cevabıma göre geri bildirim ver." },
+  { cat: "Görsel üretimi", title: "Gerçekçi ürün fotoğrafı", text: "Profesyonel stüdyo ürün fotoğrafı: [ürün], yumuşak doğal ışık, sade açık gri zemin, sığ alan derinliği, yüksek detay, 50mm lens, temiz kompozisyon." },
+  { cat: "Kod", title: "Hatayı anlat ve çöz", text: "Sen senior bir yazılım geliştiricisin. Aşağıdaki kodda şu hatayı alıyorum. Önce hatanın nedenini basit bir dille açıkla, sonra düzeltilmiş kodu ver.\n\nHATA: [hata mesajı]\nKOD:\n[kodu buraya yapıştır]" },
+  { cat: "Günlük hayat", title: "Haftalık yemek planı", text: "Sen bir diyetisyen gibi düşünen pratik bir danışmansın. [kişi sayısı] kişilik, haftalık [bütçe] TL bütçeli, [kısıtlar] içeren 7 günlük yemek planı ve alışveriş listesi hazırla. Tablo olarak ver." },
+  { cat: "İş fikri", title: "Fikri hızlıca test et", text: "Sen tecrübeli bir iş danışmanısın. Şu iş fikrimi eleştirel değerlendir: [fikir]. Güçlü yönleri, en büyük 3 riski ve sıfır bütçeyle yapabileceğim ilk deneme adımlarını yaz." }
+];
+
+const $ = id => document.getElementById(id);
+const store = {
+  get() { try { return JSON.parse(localStorage.getItem('ps_saved') || '[]'); } catch (e) { return []; } },
+  set(v) { try { localStorage.setItem('ps_saved', JSON.stringify(v)); } catch (e) {} }
+};
+let current = null;
+let currentPrompt = '';
+
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 1700);
+}
+
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); }
+  catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); ta.remove();
+  }
+  toast('Kopyalandı ✅');
+}
+
+/* Sekmeler */
+document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+  b.classList.add('active');
+  ['wizard', 'gallery', 'mine'].forEach(t => $('tab-' + t).classList.toggle('hidden', t !== b.dataset.tab));
+  if (b.dataset.tab === 'mine') renderMine();
+});
+
+/* Kategoriler */
+Object.keys(categories).forEach(name => {
+  const c = categories[name];
+  const b = document.createElement('button');
+  b.className = 'cat';
+  b.innerHTML = `<span class="em">${c.em}</span><span class="nm">${name}</span>`;
+  b.onclick = () => selectCategory(name, b);
+  $('cats').appendChild(b);
+});
+
+function fillSelect(sel, arr) {
+  sel.innerHTML = '';
+  arr.forEach(v => { const o = document.createElement('option'); o.textContent = v; sel.appendChild(o); });
+}
+
+function selectCategory(name, btn) {
+  current = name;
+  document.querySelectorAll('.cat').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  const c = categories[name];
+  $('goal').placeholder = c.example;
+  $('specialLabel').textContent = c.specialLabel;
+  fillSelect($('special'), c.special);
+  fillSelect($('format'), c.formats);
+  boosts = {};
+  renderBoosts();
+  $('formCard').classList.remove('hidden');
+  $('result').classList.add('hidden');
+  updateMeter();
+  $('formCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+$('exampleBtn').onclick = () => {
+  if (!current) return;
+  $('goal').value = categories[current].example;
+  updateMeter();
+};
+
+/* Güçlendirme önerileri */
+const generalBoosts = [
+  { id: 'len',   label: '📏 Uzunluk sınırı koy',   text: 'Cevabı kısa tut, en fazla 150 kelime.' },
+  { id: 'ex',    label: '🧩 Örnek ver',            text: 'Anlattığın her şey için en az bir somut örnek ekle.' },
+  { id: 'step',  label: '🪜 Adım adım düşün',      text: 'Cevaplamadan önce adım adım düşün ve önemli noktaları kontrol et.' },
+  { id: 'avoid', label: '🚫 Klişelerden kaçın',    text: 'Klişe ve genel geçer cümlelerden kaçın, özgün ve spesifik ol.' },
+  { id: 'alt',   label: '🔀 Alternatif sun',       text: 'Sonunda farklı bir yaklaşımla ikinci bir alternatif de öner.' },
+  { id: 'check', label: '✅ Kendini kontrol etsin', text: 'Cevabı vermeden önce hatalarını kendin kontrol et ve düzelt.' }
+];
+const catBoosts = {
+  "Sosyal medya":   [{ id: 'hook', label: '🎣 Dikkat çeken ilk cümle', text: 'İlk cümle dikkat çekici bir kanca olsun.' }, { id: 'cta', label: '👉 Harekete geçirici çağrı', text: 'Sonuna harekete geçirici bir çağrı (CTA) ekle.' }],
+  "Ödev / Ders":    [{ id: 'quiz', label: '📝 Beni test etsin', text: 'Sonunda anladığımı test eden 3 soru sor.' }, { id: 'simple', label: '📖 Zor kelimeleri açıkla', text: 'Zor kelimeleri parantez içinde kısaca açıkla.' }],
+  "İş yazışmaları": [{ id: 'one', label: '🎯 Tek isteğe odaklan', text: 'Mesajı kısa, net ve tek bir isteğe odaklı tut.' }, { id: 'polite', label: '🤝 Kırmadan net ol', text: 'Kırıcı olmayan ama net ve kararlı bir dil kullan.' }],
+  "Görsel üretimi": [{ id: 'light', label: '💡 Işık ve kamera detayı', text: 'Işık, kamera açısı ve renk paletini ayrıca belirt.' }, { id: 'neg', label: '⛔ Olmaması gerekenler', text: 'Görselde olmaması gerekenleri ayrıca listele.' }],
+  "Kod":            [{ id: 'comment', label: '💬 Satır satır yorum', text: 'Kodu satır satır yorumla.' }, { id: 'edge', label: '⚠️ Olası hataları söyle', text: 'Olası hataları ve uç durumları belirt.' }],
+  "Günlük hayat":   [{ id: 'table', label: '📊 Tablo kullan', text: 'Mümkünse tablo kullan.' }, { id: 'cost', label: '💰 Tahmini maliyet', text: 'Tahmini maliyetleri de belirt.' }],
+  "İş fikri":       [{ id: 'risk', label: '⚠️ Riskleri de yaz', text: 'Her önerinin riskini de açıkça yaz.' }, { id: 'first', label: '👣 İlk küçük adım', text: 'Bugün yapabileceğim ilk küçük adımı belirt.' }]
+};
+let boosts = {};
+
+function renderBoosts() {
+  const box = $('boostChips');
+  box.innerHTML = '';
+  [...(catBoosts[current] || []), ...generalBoosts].forEach(b => {
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.className = 'bchip' + (boosts[b.id] ? ' on' : '');
+    el.textContent = b.label;
+    el.onclick = () => {
+      if (boosts[b.id]) delete boosts[b.id]; else boosts[b.id] = b.text;
+      el.classList.toggle('on');
+      updateMeter();
+    };
+    box.appendChild(el);
+  });
+}
+
+function renderTips() {
+  const goal = $('goal').value.trim();
+  const tips = [];
+  if (goal.length < 40) tips.push('✏️ Hedefin biraz kısa. Ne için, nerede kullanacaksın, neye benzesin diye ekle.');
+  if (!$('audience').value.trim()) tips.push('👥 Hedef kitleyi yazarsan sonuç çok daha isabetli olur.');
+  if (!Object.keys(boosts).length) tips.push('🚀 Yukarıdan 1-2 güçlendirme seç, fark hemen görülür.');
+  $('tips').innerHTML = tips.map(t => `<div>${t}</div>`).join('');
+}
+
+/* Prompt gücü göstergesi */
+function updateMeter() {
+  const goal = $('goal').value.trim();
+  let score = 10;
+  if (goal.length > 10) score += 25;
+  if (goal.length > 50) score += 15;
+  if ($('audience').value.trim()) score += 15;
+  if ($('extra').value.trim()) score += 10;
+  score += Math.min(25, Object.keys(boosts).length * 8);
+  score = Math.min(score, 100);
+  renderTips();
+  const f = $('fill');
+  f.style.width = score + '%';
+  f.style.background = score < 40 ? 'var(--bad)' : score < 75 ? 'var(--warn)' : 'var(--ok)';
+  $('meterText').textContent = score < 40 ? 'Zayıf' : score < 75 ? 'İyi' : 'Güçlü 💪';
+}
+['goal', 'audience', 'extra'].forEach(id => $(id).addEventListener('input', updateMeter));
+
+/* Prompt oluştur */
+function buildPrompt() {
+  const c = categories[current];
+  const goal = $('goal').value.trim();
+  const audience = $('audience').value.trim();
+  const extra = $('extra').value.trim();
+  let p = `ROL:\n${c.role[0].toUpperCase() + c.role.slice(1)} gibi davran.\n\n`;
+  p += `GÖREV:\n${goal}\n\n`;
+  p += `DETAYLAR:\n- ${c.specialFmt($('special').value)}\n`;
+  if (audience) p += `- Hedef kitle: ${audience}.\n`;
+  p += `- Ton: ${$('tone').value}.\n\n`;
+  p += `ÇIKTI FORMATI:\n${$('format').value}\n\n`;
+  if (extra) p += `EK İSTEKLER:\n${extra}\n\n`;
+  const bl = Object.values(boosts);
+  if (bl.length) p += `KALİTE ŞARTLARI:\n${bl.map(t => '- ' + t).join('\n')}\n\n`;
+  p += `KURALLAR:\n- Türkçe yaz.\n- Önemli bir bilgi eksikse cevap vermeden önce bana en fazla 3 kısa soru sor.\n- Gereksiz uzatma, doğrudan işe yarayan bir sonuç ver.`;
+  return p;
+}
+
+$('makeBtn').onclick = () => {
+  if (!$('goal').value.trim()) {
+    $('goal').focus();
+    $('goal').style.borderColor = 'var(--bad)';
+    toast('Önce ne istediğini yaz 🙂');
+    return;
+  }
+  $('goal').style.borderColor = '';
+  currentPrompt = buildPrompt();
+  $('output').textContent = currentPrompt;
+  $('result').classList.remove('hidden');
+  $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+};
+
+$('copyBtn').onclick = () => copyText(currentPrompt);
+$('chatgptBtn').onclick = () => window.open('https://chatgpt.com/?q=' + encodeURIComponent(currentPrompt), '_blank');
+$('claudeBtn').onclick = () => window.open('https://claude.ai/new?q=' + encodeURIComponent(currentPrompt), '_blank');
+$('saveBtn').onclick = () => {
+  const list = store.get();
+  list.unshift({ cat: current, title: $('goal').value.trim().slice(0, 50), text: currentPrompt });
+  store.set(list.slice(0, 50));
+  toast('Kaydedildi ⭐');
+};
+
+/* Galeri */
+let galFilter = 'Hepsi';
+function renderGalFilters() {
+  const f = $('galFilters');
+  f.innerHTML = '';
+  ['Hepsi', ...Object.keys(categories)].forEach(n => {
+    const b = document.createElement('button');
+    b.className = 'pill' + (n === galFilter ? ' active' : '');
+    b.textContent = n;
+    b.onclick = () => { galFilter = n; renderGalFilters(); renderGallery(); };
+    f.appendChild(b);
+  });
+}
+
+function itemEl(it, opts) {
+  const d = document.createElement('div');
+  d.className = 'item';
+  const tag = document.createElement('span'); tag.className = 'tag'; tag.textContent = it.cat;
+  const h = document.createElement('h3'); h.textContent = it.title;
+  const p = document.createElement('p'); p.textContent = it.text;
+  const a = document.createElement('div'); a.className = 'item-actions';
+  const cp = document.createElement('button'); cp.className = 'copy'; cp.textContent = '📋 Kopyala';
+  cp.onclick = () => copyText(it.text);
+  a.appendChild(cp);
+  if (opts.save) {
+    const s = document.createElement('button'); s.className = 'fav'; s.textContent = '⭐ Kaydet';
+    s.onclick = () => { const l = store.get(); l.unshift(it); store.set(l.slice(0, 50)); toast('Kaydedildi ⭐'); };
+    a.appendChild(s);
+  }
+  if (opts.remove) {
+    const r = document.createElement('button'); r.textContent = '🗑 Sil';
+    r.onclick = () => { const l = store.get(); l.splice(opts.index, 1); store.set(l); renderMine(); };
+    a.appendChild(r);
+  }
+  d.append(tag, h, p, a);
+  return d;
+}
+
+function renderGallery() {
+  const box = $('galList');
+  box.innerHTML = '';
+  gallery.filter(g => galFilter === 'Hepsi' || g.cat === galFilter)
+    .forEach(g => box.appendChild(itemEl(g, { save: true })));
+  if (!box.children.length) box.innerHTML = '<div class="empty">Bu kategoride henüz prompt yok.</div>';
+}
+
+function renderMine() {
+  const box = $('mineList');
+  box.innerHTML = '';
+  const l = store.get();
+  if (!l.length) { box.innerHTML = '<div class="empty">Henüz kaydettiğin prompt yok.<br>Sihirbazdan veya galeriden ⭐ ile ekleyebilirsin.</div>'; return; }
+  l.forEach((it, i) => box.appendChild(itemEl(it, { remove: true, index: i })));
+}
+
+renderGalFilters();
+renderGallery();
+</script>
+</body>
+</html>
