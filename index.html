@@ -94,6 +94,13 @@
   .rowhead { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .linkbtn { background: none; border: 0; color: var(--brand); font: inherit; font-weight: 600; font-size: .85rem; cursor: pointer; padding: 0; }
 
+  .ai { border: 1.5px solid var(--brand); }
+  .ai h2 { margin: 0 0 4px; font-size: 1.1rem; }
+  .ai .sub { margin: 0 0 12px; color: var(--muted); font-size: .88rem; }
+  .ai textarea { min-height: 72px; }
+  .ai .hak { text-align: center; color: var(--muted); font-size: .84rem; margin: 10px 0 0; }
+  .or { text-align: center; color: var(--muted); font-size: .85rem; margin: 4px 0 14px; }
+  .btn:disabled { opacity: .6; cursor: wait; }
   .boost { margin-top: 20px; background: var(--soft); border-radius: 14px; padding: 14px; }
   .boost-title { font-weight: 700; margin: 0 0 4px; }
   .boost-sub { color: var(--muted); font-size: .84rem; margin: 0 0 10px; }
@@ -173,6 +180,15 @@
 
   <!-- SİHİRBAZ -->
   <section id="tab-wizard">
+    <div class="card ai hidden" id="aiCard">
+      <h2>✨ Tek cümleyle anlat</h2>
+      <p class="sub">Ne istediğini yaz, yapay zeka senin için güçlü bir prompt yazsın.</p>
+      <textarea id="aiIdea" maxlength="600" placeholder="Örn: Mahallemdeki fırın için Instagram'da kampanya duyurusu istiyorum"></textarea>
+      <button class="btn" id="aiBtn">✨ Promptu yaz</button>
+      <p class="hak" id="aiHak">Günlük hakkın sınırlıdır.</p>
+    </div>
+    <p class="or" id="orText" style="display:none">— ya da adım adım kendin oluştur —</p>
+
     <div class="card">
       <p class="step"><span class="num">1</span> Ne için lazım?</p>
       <div class="cats" id="cats"></div>
@@ -340,6 +356,8 @@ const store = {
 };
 let current = null;
 let currentPrompt = '';
+let resultCat = '';
+let resultTitle = '';
 
 function toast(msg) {
   const t = $('toast');
@@ -496,6 +514,8 @@ $('makeBtn').onclick = () => {
   }
   $('goal').style.borderColor = '';
   currentPrompt = buildPrompt();
+  resultCat = current;
+  resultTitle = $('goal').value.trim().slice(0, 50);
   $('output').textContent = currentPrompt;
   $('result').classList.remove('hidden');
   $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -506,9 +526,57 @@ $('chatgptBtn').onclick = () => window.open('https://chatgpt.com/?q=' + encodeUR
 $('claudeBtn').onclick = () => window.open('https://claude.ai/new?q=' + encodeURIComponent(currentPrompt), '_blank');
 $('saveBtn').onclick = () => {
   const list = store.get();
-  list.unshift({ cat: current, title: $('goal').value.trim().slice(0, 50), text: currentPrompt });
+  list.unshift({ cat: resultCat || 'Genel', title: resultTitle || 'Promptum', text: currentPrompt });
   store.set(list.slice(0, 50));
   toast('Kaydedildi ⭐');
+};
+
+/* Yapay zeka: tek cümleyle prompt */
+// Supabase fonksiyon adresini buraya yapıştır. Boşsa bu bölüm gizli kalır.
+// Örnek: "https://abcdxyz.supabase.co/functions/v1/prompt-yaz"
+const API_URL = "";
+
+if (API_URL) {
+  $('aiCard').classList.remove('hidden');
+  $('orText').style.display = 'block';
+}
+
+function setHak(n) {
+  if (typeof n !== 'number') return;
+  $('aiHak').textContent = n > 0 ? `Bugün ${n} hakkın kaldı` : 'Bugünlük hakkın bitti, yarın yenilenir';
+}
+
+$('aiBtn').onclick = async () => {
+  const idea = $('aiIdea').value.trim();
+  if (idea.length < 5) { toast('Biraz daha anlat 🙂'); $('aiIdea').focus(); return; }
+  const btn = $('aiBtn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Yazıyorum...';
+  try {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ idea })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.prompt) {
+      toast(data.error || 'Bir sorun oldu, tekrar dene');
+      setHak(data.remaining);
+      return;
+    }
+    currentPrompt = data.prompt;
+    resultCat = 'Yapay zeka';
+    resultTitle = idea.slice(0, 50);
+    $('output').textContent = currentPrompt;
+    $('result').classList.remove('hidden');
+    $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setHak(data.remaining);
+  } catch (e) {
+    toast('Bağlantı hatası, tekrar dene');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '✨ Promptu yaz';
+  }
 };
 
 /* Galeri */
