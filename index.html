@@ -156,6 +156,14 @@
   .item-actions .fav.on { border-color: var(--warn); color: var(--warn); }
   .empty { text-align: center; color: var(--muted); padding: 30px 10px; }
   .note { background: var(--soft); border-radius: 12px; padding: 10px 14px; font-size: .84rem; color: var(--muted); margin-bottom: 14px; }
+  .privacy { text-align: center; color: var(--muted); font-size: .78rem; margin: 6px 0 0; }
+  .note a { color: var(--brand); font-weight: 600; text-decoration: none; }
+  .foot { text-align: center; padding: 8px 16px 48px; }
+  .foot a.fb {
+    display: inline-block; background: var(--soft); color: var(--brand); font-weight: 700;
+    padding: 12px 20px; border-radius: 99px; text-decoration: none; font-size: .95rem;
+  }
+  .foot p { color: var(--muted); font-size: .8rem; margin: 10px 0 0; }
   .toast {
     position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(80px);
     background: #1c1838; color: #fff; padding: 11px 18px; border-radius: 99px; font-size: .9rem;
@@ -186,6 +194,7 @@
       <textarea id="aiIdea" maxlength="600" placeholder="Örn: Mahallemdeki fırın için Instagram'da kampanya duyurusu istiyorum"></textarea>
       <button class="btn" id="aiBtn">✨ Promptu yaz</button>
       <p class="hak" id="aiHak">Günlük hakkın sınırlıdır.</p>
+      <p class="privacy">🔒 Yazdıkların yapay zeka servisine (Google Gemini) gönderilir. Kişisel bilgi, şifre veya gizli iş bilgisi yazma.</p>
     </div>
     <p class="or" id="orText" style="display:none">— ya da adım adım kendin oluştur —</p>
 
@@ -255,7 +264,7 @@
 
   <!-- GALERİ -->
   <section id="tab-gallery" class="hidden">
-    <div class="note">Bunlar örnek promptlar. Topluluk paylaşımı yakında açılacak.</div>
+    <div class="note">Bunlar örnek promptlar. Topluluk paylaşımı yakında açılacak. <a href="https://docs.google.com/forms/d/e/1FAIpQLSekJDZnaBiZYjrgGdkmhu8-9Ox58hPunWNsgTSO2yImzGlgnw/viewform" target="_blank" rel="noopener">Prompt paylaşmak ister misin? Haber ver →</a></div>
     <div class="filters" id="galFilters"></div>
     <div id="galList"></div>
   </section>
@@ -265,6 +274,11 @@
     <div class="note">Kaydettiğin promptlar bu cihazda saklanır.</div>
     <div id="mineList"></div>
   </section>
+</div>
+
+<div class="foot">
+  <a class="fb" href="https://docs.google.com/forms/d/e/1FAIpQLSekJDZnaBiZYjrgGdkmhu8-9Ox58hPunWNsgTSO2yImzGlgnw/viewform" target="_blank" rel="noopener">💬 İstek / Şikayet gönder</a>
+  <p>Eksik gördüğün, beğenmediğin ya da istediğin bir şey mi var? Yaz, okuyorum.</p>
 </div>
 
 <div class="toast" id="toast"></div>
