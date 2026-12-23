@@ -4,6 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Prompt Sihirbazı</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#6c4cf5">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Prompt Sihirbaz">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
   :root {
     --bg: #f5f4ff;
@@ -158,6 +166,20 @@
   .note { background: var(--soft); border-radius: 12px; padding: 10px 14px; font-size: .84rem; color: var(--muted); margin-bottom: 14px; }
   .privacy { text-align: center; color: var(--muted); font-size: .78rem; margin: 6px 0 0; }
   .note a { color: var(--brand); font-weight: 600; text-decoration: none; }
+  .install-btn {
+    display: inline-block; margin-bottom: 14px; background: linear-gradient(135deg, var(--brand), var(--brand2));
+    color: #fff; border: 0; font: inherit; font-weight: 700; padding: 13px 22px; border-radius: 99px;
+    cursor: pointer; font-size: .98rem;
+  }
+  .guide {
+    text-align: left; max-width: 420px; margin: 0 auto 16px; background: var(--card);
+    border: 1.5px solid var(--brand); border-radius: 16px; padding: 14px 18px; font-size: .9rem;
+  }
+  .guide h3 { margin: 0 0 8px; font-size: 1rem; }
+  .guide ol { margin: 0; padding-left: 20px; }
+  .guide li { margin: 4px 0; }
+  .guide .warn { background: var(--soft); border-radius: 10px; padding: 8px 10px; margin: 0 0 10px; }
+  .guide .close { background: none; border: 0; color: var(--brand); font: inherit; font-weight: 600; cursor: pointer; padding: 8px 0 0; }
   .foot { text-align: center; padding: 8px 16px 48px; }
   .foot a.fb {
     display: inline-block; background: var(--soft); color: var(--brand); font-weight: 700;
@@ -277,6 +299,10 @@
 </div>
 
 <div class="foot">
+  <div id="installBox" style="display:none">
+    <button class="install-btn" id="installBtn">📲 Uygulama gibi ekle</button>
+    <div class="guide hidden" id="guide"></div>
+  </div>
   <a class="fb" href="https://docs.google.com/forms/d/e/1FAIpQLSekJDZnaBiZYjrgGdkmhu8-9Ox58hPunWNsgTSO2yImzGlgnw/viewform" target="_blank" rel="noopener">💬 İstek / Şikayet gönder</a>
   <p>Eksik gördüğün, beğenmediğin ya da istediğin bir şey mi var? Yaz, okuyorum.</p>
 </div>
@@ -649,6 +675,55 @@ function renderMine() {
 
 renderGalFilters();
 renderGallery();
+
+/* Uygulama gibi ekle (PWA) */
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('service-worker.js').catch(() => {});
+  });
+}
+
+let deferredInstall = null;
+const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+const ua = navigator.userAgent || '';
+const isIOS = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isAndroid = /android/i.test(ua);
+const inApp = /Instagram|FBAN|FBAV|FB_IAB|musical_ly|TikTok|Line\/|Twitter/i.test(ua);
+
+if (!isStandalone) $('installBox').style.display = 'block';
+
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; });
+window.addEventListener('appinstalled', () => { $('installBox').style.display = 'none'; toast('Uygulama eklendi 🎉'); });
+
+function showGuide() {
+  const g = $('guide');
+  let h = '<h3>📲 Ana ekrana ekle</h3>';
+  if (inApp) {
+    h += '<p class="warn">⚠️ Şu an uygulamanın içindeki tarayıcıdasın, buradan eklenemez. Sağ üstteki <b>⋯</b> veya <b>⋮</b> menüsünden <b>"Tarayıcıda aç"</b> de, sonra bu adımları uygula.</p>';
+  }
+  if (isIOS) {
+    h += '<ol><li><b>Safari</b> ile aç (Chrome değil).</li><li>Alttaki <b>Paylaş</b> simgesine dokun (kare ve yukarı ok).</li><li>Aşağı kaydırıp <b>"Ana Ekrana Ekle"</b>yi seç.</li><li>Sağ üstte <b>Ekle</b>.</li></ol>';
+  } else if (isAndroid) {
+    h += '<ol><li><b>Chrome</b> ile aç.</li><li>Sağ üstteki <b>⋮</b> menüsüne dokun.</li><li><b>"Uygulamayı yükle"</b> ya da <b>"Ana ekrana ekle"</b>yi seç.</li><li>Onayla.</li></ol>';
+  } else {
+    h += '<ol><li>Chrome veya Edge ile aç.</li><li>Adres çubuğunun sağındaki <b>yükle</b> simgesine (ekran ve ok) tıkla.</li><li><b>Yükle</b> de.</li></ol><p style="margin:8px 0 0;color:var(--muted)">Simge görünmüyorsa tarayıcı menüsünde "Uygulamayı yükle" yazar.</p>';
+  }
+  h += '<button class="close" id="guideClose" type="button">Kapat</button>';
+  g.innerHTML = h;
+  g.classList.remove('hidden');
+  $('guideClose').onclick = () => g.classList.add('hidden');
+  g.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+$('installBtn').onclick = async () => {
+  if (deferredInstall && !inApp) {
+    deferredInstall.prompt();
+    try { await deferredInstall.userChoice; } catch (e) {}
+    deferredInstall = null;
+  } else {
+    showGuide();
+  }
+};
 </script>
 </body>
 </html>
